@@ -1,0 +1,23 @@
+name: friction-guard
+
+on:
+  pull_request:
+    paths:
+      - "friction-log.md"
+
+jobs:
+  refuse-non-append:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Refuse non-append edits to friction-log.md
+        run: |
+          BASE=$(git merge-base origin/${{ github.base_ref }} HEAD)
+          # Any deletion line in the diff (lines starting with '-' but not '---') fails the check.
+          if git diff "$BASE"..HEAD -- friction-log.md | grep -E '^-[^-]' >/dev/null; then
+            echo "friction-log.md is append-only. Deletions or rewrites are refused."
+            exit 1
+          fi
+          echo "append-only OK"

@@ -1,0 +1,41 @@
+name: refresh
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # hourly at :17
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/refresh.py"
+      - ".github/workflows/refresh.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch uploads and regenerate site
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python scripts/refresh.py
+
+      - name: Commit if changed
+        run: |
+          git config user.name  "video-dispatch bot"
+          git config user.email "bot@eveglyphdesign"
+          if ! git diff --quiet -- videos.json index.html; then
+            git add videos.json index.html
+            git commit -m "refresh: hourly YouTube pull"
+            git push
+          else
+            echo "no changes"
+          fi
